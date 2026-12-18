@@ -1,14 +1,13 @@
 package com.doryemta.app.ui.components
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
@@ -35,6 +34,7 @@ import com.doryemta.app.ui.Destination
 import com.doryemta.app.ui.UiState
 
 /** شريط الفلاتر: بحث، اختيار البنك، تابات المناطق، وفلتر "فيه فلوس بس". */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FilterBar(
     state: UiState,
@@ -85,12 +85,12 @@ fun FilterBar(
             }
         }
 
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 4.dp)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             FilterChip(
                 selected = state.selectedAreaId == null,
@@ -124,7 +124,6 @@ private fun BankSelector(
                 text = selected ?: "كل البنوك",
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(150.dp),
                 style = MaterialTheme.typography.labelLarge
             )
             Text(" ▾", style = MaterialTheme.typography.labelLarge)
