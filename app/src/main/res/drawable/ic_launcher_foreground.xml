@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- shadow -->
+    <path
+        android:fillColor="#33000000"
+        android:pathData="M38,84h36a4,4 0 0 1 0,8h-36a4,4 0 0 1 0,-8z" />
+
+    <!-- side face for the 3D look -->
+    <path
+        android:fillColor="#5C5C5C"
+        android:pathData="M70,30 L80,36 L80,82 L70,88 Z" />
+
+    <!-- top face -->
+    <path
+        android:fillColor="#E0E0E0"
+        android:pathData="M34,24 L70,30 L80,36 L44,32 Z" />
+
+    <!-- front body -->
+    <path
+        android:fillColor="#2B2B2B"
+        android:pathData="M34,24 L70,30 L70,88 L34,88 Z" />
+
+    <!-- screen -->
+    <path
+        android:fillColor="#B3E5FC"
+        android:pathData="M40,36 L64,40 L64,54 L40,52 Z" />
+    <path
+        android:fillColor="#81D4FA"
+        android:pathData="M40,46 L64,48 L64,54 L40,52 Z" />
+
+    <!-- keypad -->
+    <path
+        android:fillColor="#9E9E9E"
+        android:pathData="M41,60h6v5h-6z M50,61h6v5h-6z M59,62h5v5h-5z M41,69h6v5h-6z M50,70h6v5h-6z M59,71h5v5h-5z" />
+
+    <!-- cash slot with a note coming out -->
+    <path
+        android:fillColor="#1A1A1A"
+        android:pathData="M40,80 L64,82 L64,86 L40,84 Z" />
+    <path
+        android:fillColor="#F2C94C"
+        android:pathData="M42,78 L58,79.5 L58,82 L42,80.5 Z" />
+</vector>
