@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "335678839895",
+    "project_id": "dory-emta",
+    "storage_bucket": "dory-emta.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:335678839895:android:fae20b9e09f97196609712",
+        "android_client_info": {
+          "package_name": "com.doryemta.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAte9phdQS_7qmlcseRAnj0jDJ3pPPwBzQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

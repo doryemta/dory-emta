@@ -2,6 +2,7 @@ package com.doryemta.app.data
 
 import android.content.Context
 import org.json.JSONObject
+import java.util.UUID
 
 /**
  * تخزين البلاغات والمفضلة على الجهاز نفسه (مفيش سيرفر).
@@ -68,6 +69,39 @@ class ReportStore(context: Context) {
         prefs.edit().remove(KEY_REPORTS).apply()
     }
 
+    /** معرّف عشوائي للتثبيت، بيتحفظ مع البلاغ المشترك عشان نعرف نمنع التكرار من نفس الجهاز. */
+    fun deviceId(): String {
+        val existing = prefs.getString(KEY_DEVICE_ID, null)
+        if (!existing.isNullOrBlank()) return existing
+        val generated = UUID.randomUUID().toString()
+        prefs.edit().putString(KEY_DEVICE_ID, generated).apply()
+        return generated
+    }
+
+    /** آخر نسخة من البلاغات المشتركة، محفوظة عشان التطبيق يفتح وفيها بلاغات لو النت قطع. */
+    fun remoteSnapshot(): Map<String, Report> = readReports(KEY_REMOTE_REPORTS)
+
+    fun saveRemoteSnapshot(reports: Map<String, Report>) {
+        prefs.edit().putString(KEY_REMOTE_REPORTS, toJson(reports)).apply()
+    }
+
+    private fun readReports(key: String): Map<String, Report> {
+        val raw = prefs.getString(key, null) ?: return emptyMap()
+        if (raw.isBlank()) return emptyMap()
+        val result = mutableMapOf<String, Report>()
+        runCatching {
+            val json = JSONObject(raw)
+            for (placeId in json.keys()) {
+                val entry = json.optJSONObject(placeId) ?: continue
+                val value = ReportValue.fromKey(entry.optString(KEY_VALUE)) ?: continue
+                val timestamp = entry.optLong(KEY_TIMESTAMP, 0L)
+                if (timestamp <= 0L) continue
+                result[placeId] = Report(placeId, value, timestamp)
+            }
+        }
+        return result
+    }
+
     private fun toJson(reports: Map<String, Report>): String {
         val json = JSONObject()
         reports.forEach { (placeId, report) ->
@@ -83,6 +117,8 @@ class ReportStore(context: Context) {
         const val PREFS_NAME = "dory_emta_reports"
         const val KEY_REPORTS = "reports"
         const val KEY_FAVORITES = "favorites"
+        const val KEY_REMOTE_REPORTS = "remote_reports"
+        const val KEY_DEVICE_ID = "device_id"
         const val KEY_VALUE = "v"
         const val KEY_TIMESTAMP = "t"
     }

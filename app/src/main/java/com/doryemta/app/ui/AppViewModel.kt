@@ -4,12 +4,14 @@ import android.app.Application
 import android.location.Location
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.doryemta.app.data.FirestoreReportSource
 import com.doryemta.app.data.LocationTracker
 import com.doryemta.app.data.Place
 import com.doryemta.app.data.PlaceItem
 import com.doryemta.app.data.PlaceKind
 import com.doryemta.app.data.PlaceRepository
 import com.doryemta.app.data.Report
+import com.doryemta.app.data.ReportMerge
 import com.doryemta.app.data.ReportRules
 import com.doryemta.app.data.ReportStore
 import com.doryemta.app.data.ReportValue
@@ -62,6 +64,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val store = ReportStore(application)
     private val locationTracker = LocationTracker(application)
 
+    /** البلاغات المشتركة اللي جاية من Firestore (آخر نسخة مقروءة). */
+    private var sharedReports: Map<String, Report> = emptyMap()
+    private val remote = FirestoreReportSource(application)
+    private var lastRemoteRefresh = 0L
+    private var offlineNotified = false
+
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
 
@@ -78,10 +86,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 banks = banks,
                 areas = areas
             )
+            sharedReports = withContext(Dispatchers.IO) { store.remoteSnapshot() }
             recompute()
             if (locationTracker.hasPermission()) {
                 requestLocation()
             }
+            refreshSharedReports()
         }
     }
 
@@ -164,15 +174,48 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val remaining = ReportRules.cooldownRemainingMs(last?.timestamp, now)
         if (remaining > 0L) return ReportAttempt.Cooldown(remaining)
 
-        store.saveReport(place.id, value, now)
+        val saved = store.saveReport(place.id, value, now)
+        remote.publish(saved, store.deviceId())
         recompute()
         _state.value = _state.value.copy(message = "اتسجل بلاغك. شكرًا!")
         return ReportAttempt.Success
     }
 
     fun tick() {
-        _state.value = _state.value.copy(now = System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        _state.value = _state.value.copy(now = now)
+        if (now - lastRemoteRefresh > SHARED_REFRESH_MS) refreshSharedReports()
         recompute()
+    }
+
+    /**
+     * بيقرا البلاغات المشتركة من Firestore. لو النت قطع أو القراءة فشلت، التطبيق بيكمل
+     * بآخر نسخة محفوظة على الجهاز (مش بيقف ومش بيعرض شاشة فاضية).
+     */
+    fun refreshSharedReports() {
+        if (!remote.isAvailable) return
+        lastRemoteRefresh = System.currentTimeMillis()
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val fetched = withContext(Dispatchers.IO) {
+                remote.fetchRecent(now - ReportMerge.READ_WINDOW_MS)
+            }
+            if (fetched == null) {
+                if (!offlineNotified) {
+                    offlineNotified = true
+                    _state.value = _state.value.copy(
+                        message = "مفيش نت دلوقتي. بتشوف آخر بلاغات محفوظة على الجهاز."
+                    )
+                }
+                recompute()
+                return@launch
+            }
+            offlineNotified = false
+            val merged = ReportMerge.latestPerPlace(ReportMerge.recent(fetched, now))
+            sharedReports = merged
+            withContext(Dispatchers.IO) { store.saveRemoteSnapshot(merged) }
+            recompute()
+        }
     }
 
     fun showMessage(text: String) {
@@ -189,7 +232,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun recompute() {
         val current = _state.value
-        val reports = store.allReports()
+        val reports = ReportMerge.latestPerPlace(store.allReports().values + sharedReports.values)
         val favorites = store.favorites()
         val now = current.now
 
@@ -258,5 +301,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return earthRadius * c
     }
 
-    fun latestReport(placeId: String): Report? = store.lastReport(placeId)
+    fun latestReport(placeId: String): Report? =
+        ReportMerge.latestPerPlace(store.allReports().values + sharedReports.values)[placeId]
+
+    private companion object {
+        /** كل قد إيه نعيد قراءة البلاغات المشتركة. */
+        const val SHARED_REFRESH_MS = 3 * 60 * 1000L
+    }
 }

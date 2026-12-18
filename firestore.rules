@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /reports/{reportId} {
+      // أي حد يقدر يقرا البلاغات المشتركة (التطبيق مالوش تسجيل دخول).
+      allow read: if true;
+
+      // إنشاء بلاغ جديد بس، وبشكل محدّد: مكان، قيمة مسموحة، وقت، ومعرّف جهاز.
+      allow create: if isReport(request.resource.data);
+
+      // مفيش تعديل ولا مسح لأي بلاغ من أي حد، ولا حتى صاحبه.
+      allow update, delete: if false;
+    }
+
+    // أي حاجة تانية مقفولة.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isReport(data) {
+      return data.keys().hasOnly(['placeId', 'value', 'reportedAt', 'deviceId'])
+        && data.placeId is string
+        && data.placeId.size() > 0
+        && data.placeId.size() <= 64
+        && data.value in ['cash', 'empty', 'quiet', 'medium', 'crowded']
+        && data.reportedAt is number
+        && data.reportedAt > 0
+        && data.reportedAt <= request.time.toMillis() + 600000
+        && data.reportedAt >= request.time.toMillis() - 86400000
+        && data.deviceId is string
+        && data.deviceId.size() >= 8
+        && data.deviceId.size() <= 64;
+    }
+  }
+}
